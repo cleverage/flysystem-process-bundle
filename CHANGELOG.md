@@ -1,6 +1,12 @@
 Latest
 ------
 
+### BC breaks
+* [#96](https://github.com/cleverage/flysystem-process-bundle/issues/96) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x, `cleverage/process-bundle` 6 and `league/flysystem-bundle` 3.5 or later are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
+
+### Changes
+* [#96](https://github.com/cleverage/flysystem-process-bundle/issues/96) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
+
 v3.5
 ------
 

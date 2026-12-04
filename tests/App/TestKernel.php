@@ -65,10 +65,8 @@ final class TestKernel extends Kernel
             'php_errors' => ['log' => true],
             'validation' => ['email_validation_mode' => 'html5'],
         ]);
-        if (Kernel::VERSION_ID >= 70300) {
-            // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
-            $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
-        }
+        // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
+        $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
         $directory = '%kernel.cache_dir%/storage';
         $container->extension('flysystem', [
             'storages' => [
@@ -79,32 +77,30 @@ final class TestKernel extends Kernel
             ],
         ]);
 
-        // Tasks referenced by code (task: <code>): process-bundle 5.4 or later
-        if (class_exists(TaskRegistry::class)) {
-            $container->extension('clever_age_process', [
-                'configurations' => [
-                    'test.flysystem' => [
-                        'tasks' => [
-                            'file_fetch' => [
-                                'task' => 'flysystem_file_fetch',
-                                'options' => ['source_filesystem' => 'test.storage', 'destination_filesystem' => 'test.storage'],
-                            ],
-                            'list_content' => [
-                                'task' => 'flysystem_list_content',
-                                'options' => ['filesystem' => 'test.storage'],
-                            ],
-                            'remove_file' => [
-                                'task' => 'flysystem_remove_file',
-                                'options' => ['filesystem' => 'test.storage'],
-                            ],
+        // Tasks referenced by code (task: <code>)
+        $container->extension('cleverage_process', [
+            'configurations' => [
+                'test.flysystem' => [
+                    'tasks' => [
+                        'file_fetch' => [
+                            'task' => 'flysystem_file_fetch',
+                            'options' => ['source_filesystem' => 'test.storage', 'destination_filesystem' => 'test.storage'],
+                        ],
+                        'list_content' => [
+                            'task' => 'flysystem_list_content',
+                            'options' => ['filesystem' => 'test.storage'],
+                        ],
+                        'remove_file' => [
+                            'task' => 'flysystem_remove_file',
+                            'options' => ['filesystem' => 'test.storage'],
                         ],
                     ],
                 ],
-            ]);
-            $services = $container->services();
-            $services->alias('test.task_registry', TaskRegistry::class)->public();
-            $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
-        }
+            ],
+        ]);
+        $services = $container->services();
+        $services->alias('test.task_registry', TaskRegistry::class)->public();
+        $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
     }
 
     private function getRunDir(): string
