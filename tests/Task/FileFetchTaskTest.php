@@ -15,6 +15,10 @@ namespace CleverAge\FlysystemProcessBundle\Tests\Task;
 
 use CleverAge\FlysystemProcessBundle\Exception\UnexpectedValueException;
 use CleverAge\FlysystemProcessBundle\Task\FileFetchTask;
+use CleverAge\ProcessBundle\Configuration\ProcessConfiguration;
+use CleverAge\ProcessBundle\Configuration\TaskConfiguration;
+use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
+use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToWriteFile;
@@ -43,11 +47,12 @@ class FileFetchTaskTest extends TestCase
         $this->source->expects($this->once())->method('delete')->with('file.txt');
 
         $state = $this->createState();
-        $state->expects($this->once())->method('setOutput')->with('file.txt');
 
         $task = $this->createTask();
         $task->initialize($state);
         $task->execute($state);
+
+        self::assertSame('file.txt', $state->getOutput());
     }
 
     public function testWriteFailureKeepsSourceAndFails(): void
@@ -56,13 +61,16 @@ class FileFetchTaskTest extends TestCase
         $this->source->expects($this->never())->method('delete');
 
         $state = $this->createState();
-        $state->expects($this->never())->method('setOutput');
 
         $task = $this->createTask();
         $task->initialize($state);
 
-        $this->expectException(UnableToWriteFile::class);
-        $task->execute($state);
+        try {
+            $task->execute($state);
+            self::fail('The write failure should have been thrown');
+        } catch (UnableToWriteFile) {
+            self::assertNull($state->getOutput());
+        }
     }
 
     public function testUnknownStorageFailsAtInitialization(): void
@@ -70,7 +78,6 @@ class FileFetchTaskTest extends TestCase
         $this->destination->expects($this->never())->method('writeStream');
         $this->source->expects($this->never())->method('delete');
         $state = $this->createState('unknown');
-        $state->expects($this->never())->method('setOutput');
         $task = $this->createTask();
 
         $this->expectException(UnexpectedValueException::class);
@@ -90,10 +97,13 @@ class FileFetchTaskTest extends TestCase
 
         $this->destination->expects($this->never())->method('writeStream');
         $this->source->expects($this->never())->method('delete');
-        $state->expects($this->never())->method('setOutput');
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('The storages of the task are not available: its initialization has failed, see the previous error');
-        $task->execute($state);
+        try {
+            $task->execute($state);
+            self::fail('The execution should have failed');
+        } catch (UnexpectedValueException $exception) {
+            self::assertSame('The storages of the task are not available: its initialization has failed, see the previous error', $exception->getMessage());
+        }
+        self::assertNull($state->getOutput());
     }
 
     private function createTask(): FileFetchTask
@@ -107,15 +117,18 @@ class FileFetchTaskTest extends TestCase
         return new FileFetchTask($storages);
     }
 
-    private function createState(string $destination = 'destination'): ProcessState&MockObject
+    private function createState(string $destination = 'destination'): ProcessState
     {
-        $state = $this->createMock(ProcessState::class);
-        $state->method('getContextualizedOptions')->willReturn([
+        $processConfiguration = new ProcessConfiguration('test', []);
+        $state = new ProcessState($processConfiguration, new ProcessHistory($processConfiguration));
+        $state->setContextualOptionResolver(new ContextualOptionResolver());
+        $state->setContext([]);
+        $state->setTaskConfiguration(new TaskConfiguration('task', FileFetchTask::class, [
             'source_filesystem' => 'source',
             'destination_filesystem' => $destination,
             'remove_source' => true,
-        ]);
-        $state->method('getInput')->willReturn('file.txt');
+        ]));
+        $state->setInput('file.txt');
 
         return $state;
     }
