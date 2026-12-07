@@ -34,7 +34,7 @@ flysystem:
 ```
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.sftp_import:
             description: 'Import the CSV files dropped on the SFTP server'
