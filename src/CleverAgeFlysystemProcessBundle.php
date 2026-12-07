@@ -17,10 +17,7 @@ use CleverAge\FlysystemProcessBundle\DependencyInjection\CleverAgeFlysystemProce
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/**
- * @final since 3.3
- */
-class CleverAgeFlysystemProcessBundle extends Bundle
+final class CleverAgeFlysystemProcessBundle extends Bundle
 {
     /**
      * The alias of the extension, "cleverage_flysystem_process", is not the one guessed from the bundle name.
