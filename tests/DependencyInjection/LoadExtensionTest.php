@@ -13,54 +13,44 @@ declare(strict_types=1);
 
 namespace CleverAge\FlysystemProcessBundle\Tests\DependencyInjection;
 
-use CleverAge\FlysystemProcessBundle\DependencyInjection\CleverAgeFlysystemProcessExtension;
-use CleverAge\FlysystemProcessBundle\DependencyInjection\Configuration;
+use CleverAge\FlysystemProcessBundle\CleverAgeFlysystemProcessBundle;
 use CleverAge\FlysystemProcessBundle\Task\FileFetchTask;
 use CleverAge\FlysystemProcessBundle\Task\ListContentTask;
 use CleverAge\FlysystemProcessBundle\Task\RemoveFileTask;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface as PsrContainerInterface;
+use Symfony\Component\Config\Definition\ArrayNode;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\ServiceLocatorArgument;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
-use Symfony\Component\Yaml\Yaml;
 
-#[CoversClass(CleverAgeFlysystemProcessExtension::class)]
-#[CoversClass(Configuration::class)]
-class CleverAgeFlysystemProcessExtensionTest extends TestCase
+#[CoversClass(CleverAgeFlysystemProcessBundle::class)]
+class LoadExtensionTest extends TestCase
 {
     public function testEveryServiceDefinitionFileIsLoaded(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeFlysystemProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
-        $files = glob(\dirname(__DIR__, 2).'/config/services/*.yaml');
+        $files = glob(\dirname(__DIR__, 2).'/config/services/*.php');
         self::assertIsArray($files);
         self::assertNotEmpty($files);
         foreach ($files as $file) {
-            $config = Yaml::parseFile($file, Yaml::PARSE_CUSTOM_TAGS);
-            self::assertIsArray($config);
-            if (!isset($config['services'])) {
-                continue;
-            }
-            self::assertIsArray($config['services']);
-            foreach (array_keys($config['services']) as $id) {
-                if ('_defaults' === $id) {
-                    continue;
-                }
-                if (str_ends_with((string) $id, '\\')) {
-                    // Resource: at least one service registered under the namespace prefix
-                    $registered = array_filter(
-                        array_keys($container->getDefinitions()),
-                        static fn (string $definitionId): bool => str_starts_with($definitionId, (string) $id)
-                    );
-                    self::assertNotEmpty($registered, \sprintf('No service registered for the "%s" resource of %s', $id, basename($file)));
-                    continue;
-                }
-                self::assertTrue($container->has((string) $id), \sprintf('Service "%s" of %s is not registered', $id, basename($file)));
+            // The services of the file alone
+            $fileContainer = new ContainerBuilder();
+            (new PhpFileLoader($fileContainer, new FileLocator(\dirname($file))))->load(basename($file));
+            $ids = [...array_keys($fileContainer->getDefinitions()), ...array_keys($fileContainer->getAliases())];
+            $ids = array_diff($ids, ['service_container', ContainerInterface::class, PsrContainerInterface::class]);
+            self::assertNotEmpty($ids, basename($file));
+            foreach ($ids as $id) {
+                self::assertTrue($container->has($id), \sprintf('Service "%s" of %s is not registered', $id, basename($file)));
             }
         }
     }
@@ -82,7 +72,7 @@ class CleverAgeFlysystemProcessExtensionTest extends TestCase
     public function testTaskIsRegistered(string $class, string $code): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeFlysystemProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         // The class name is the service id
         $definition = $container->getDefinition($class);
@@ -109,7 +99,7 @@ class CleverAgeFlysystemProcessExtensionTest extends TestCase
     public function testEveryTaskIsTested(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeFlysystemProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         $ids = array_filter(
             array_keys($container->getDefinitions()),
@@ -148,7 +138,7 @@ class CleverAgeFlysystemProcessExtensionTest extends TestCase
     public function testLoggerIsInjected(string $class, bool $logged): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeFlysystemProcessExtension())->load([], $container);
+        ExtensionLoader::load([], $container);
 
         $definition = $container->getDefinition($class);
         $references = [];
@@ -175,22 +165,25 @@ class CleverAgeFlysystemProcessExtensionTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('Unrecognized option "foo" under "cleverage_flysystem_process"');
 
-        (new CleverAgeFlysystemProcessExtension())->load([[], ['foo' => true]], new ContainerBuilder());
+        ExtensionLoader::load([[], ['foo' => true]], new ContainerBuilder());
     }
 
     public function testEmptyConfigurationIsAccepted(): void
     {
         $container = new ContainerBuilder();
-        (new CleverAgeFlysystemProcessExtension())->load([[], []], $container);
+        ExtensionLoader::load([[], []], $container);
 
         self::assertTrue($container->hasDefinition(FileFetchTask::class));
     }
 
     public function testConfigurationHasNoOption(): void
     {
-        $configuration = (new CleverAgeFlysystemProcessExtension())->getConfiguration([], new ContainerBuilder());
+        $configuration = ExtensionLoader::getConfiguration();
 
-        self::assertInstanceOf(Configuration::class, $configuration);
+        $tree = $configuration->getConfigTreeBuilder()->buildTree();
+        self::assertInstanceOf(ArrayNode::class, $tree);
+        // No option, with or without a default value
+        self::assertSame([], $tree->getChildren());
         self::assertSame('cleverage_flysystem_process', $configuration->getConfigTreeBuilder()->buildTree()->getName());
     }
 }
