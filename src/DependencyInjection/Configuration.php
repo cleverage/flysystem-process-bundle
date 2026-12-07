@@ -13,13 +13,11 @@ declare(strict_types=1);
 
 namespace CleverAge\FlysystemProcessBundle\DependencyInjection;
 
-use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
 /**
- * The bundle has no option: the configured keys are ignored with a deprecation (see CleverAgeFlysystemProcessExtension::load()), they will be
- * rejected in 4.0.
+ * The bundle has no option: any key under "cleverage_flysystem_process" is rejected.
  *
  * @internal
  */
@@ -27,11 +25,6 @@ final class Configuration implements ConfigurationInterface
 {
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        $treeBuilder = new TreeBuilder('cleverage_flysystem_process');
-        /** @var ArrayNodeDefinition $rootNode */
-        $rootNode = $treeBuilder->getRootNode();
-        $rootNode->ignoreExtraKeys();
-
-        return $treeBuilder;
+        return new TreeBuilder('cleverage_flysystem_process');
     }
 }

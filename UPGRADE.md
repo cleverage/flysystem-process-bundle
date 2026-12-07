@@ -9,6 +9,37 @@ PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later, to
 `cleverage/process-bundle` 6 (see its `UPGRADE.md`) and to `league/flysystem-bundle` 3.5 or later before installing
 v4.0 (Composer keeps the bundle on v3 otherwise).
 
+### Removal of the code deprecated in 3.x
+
+The deprecations of 3.x are removed: fix the `Since cleverage/flysystem-process-bundle 3.x` notices of your logs before
+upgrading.
+
+#### Configuration key
+
+A key under `cleverage_flysystem_process` is rejected (it was ignored with a deprecation since 3.3): `cache:clear` fails
+with `Unrecognized option "foo" under "cleverage_flysystem_process"`. The bundle has no configuration: remove the key
+(`cleverage_flysystem_process: ~` is still accepted).
+
+#### Tasks and service container
+
+The tasks are private services and their former ids are removed (deprecated aliases since 3.3):
+
+| Removed service id                              | Class             | Code                     |
+|-------------------------------------------------|-------------------|--------------------------|
+| `cleverage_flysystem_process.task.file_fetch`   | `FileFetchTask`   | `flysystem_file_fetch`   |
+| `cleverage_flysystem_process.task.list_content` | `ListContentTask` | `flysystem_list_content` |
+| `cleverage_flysystem_process.task.remove_file`  | `RemoveFileTask`  | `flysystem_remove_file`  |
+
+Reference them by their code in the processes (`task: flysystem_file_fetch`). `$container->get(FileFetchTask::class)`
+fails: use dependency injection, or in a functional test the test container (`static::getContainer()->get()`).
+
+#### Final classes
+
+`FileFetchTask`, `ListContentTask`, `RemoveFileTask` and `CleverAgeFlysystemProcessBundle` are `final` (`@final since
+3.3`): a class extending one of them fails with `Class ... cannot extend final class ...`, and PHPUnit can no longer
+create a mock or a stub of them. Write your own task (extending `AbstractConfigurableTask`) instead, and build the real
+tasks in your tests.
+
 ## v3.3
 
 Unless stated otherwise, the deprecations below trigger a notice (`Since cleverage/flysystem-process-bundle 3.3: ...`)

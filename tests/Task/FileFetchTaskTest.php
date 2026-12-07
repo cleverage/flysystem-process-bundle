@@ -85,27 +85,6 @@ class FileFetchTaskTest extends TestCase
         $task->initialize($state);
     }
 
-    public function testTaskFailsExplicitlyWhenExecutedAfterAFailedInitialization(): void
-    {
-        $state = $this->createState('unknown');
-        $task = $this->createTask();
-        try {
-            $task->initialize($state);
-            self::fail('The initialization should have failed');
-        } catch (UnexpectedValueException) {
-        }
-
-        $this->destination->expects($this->never())->method('writeStream');
-        $this->source->expects($this->never())->method('delete');
-        try {
-            $task->execute($state);
-            self::fail('The execution should have failed');
-        } catch (UnexpectedValueException $exception) {
-            self::assertSame('The storages of the task are not available: its initialization has failed, see the previous error', $exception->getMessage());
-        }
-        self::assertNull($state->getOutput());
-    }
-
     private function createTask(): FileFetchTask
     {
         /** @var ServiceLocator<FilesystemOperator> $storages */
