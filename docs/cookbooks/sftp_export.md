@@ -8,7 +8,7 @@ It uses the `local.storage` storage (whose directory is the `local.storage.dir` 
 [SFTP import](sftp_import.md) cookbook, and a `remote.storage.outgoing` SFTP storage.
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.sftp_export:
             description: 'Export the catalog to the SFTP server'

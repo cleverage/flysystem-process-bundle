@@ -1,6 +1,19 @@
 Latest
 ------
 
+v4.0
+------
+
+### BC breaks
+* [#79](https://github.com/cleverage/flysystem-process-bundle/issues/79) Remove the code deprecated in 3.x: the tasks are private services and their `cleverage_flysystem_process.task.*` aliases are removed, a key under `cleverage_flysystem_process` is rejected, and `FileFetchTask`, `ListContentTask`, `RemoveFileTask` and `CleverAgeFlysystemProcessBundle` are `final` (see `UPGRADE.md`). `FileFetchTask` (`flysystem_file_fetch`) no longer checks its storages when executed after a failed initialization (process-bundle 6 fails the process before executing any task), and `doFileCopy()` returns a `string`. Update documentation and tests.
+* [#96](https://github.com/cleverage/flysystem-process-bundle/issues/96) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x, `cleverage/process-bundle` 6 and `league/flysystem-bundle` 3.5 or later are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
+
+### Changes
+* [#96](https://github.com/cleverage/flysystem-process-bundle/issues/96) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
+* [#100](https://github.com/cleverage/flysystem-process-bundle/issues/100) Support PHP 8.6: tests on PHP 8.6 (lowest dependencies, highest with Symfony 7.4 and 8.x), PHPStan and Rector on PHP 8.6, `symfony/polyfill-php86` is required so that the PHP 8.6 functions can be used on PHP 8.3 to 8.5.
+* [#97](https://github.com/cleverage/flysystem-process-bundle/issues/97) Documentation: the root of the configuration of `cleverage/process-bundle` 6 is `cleverage_process` (cleverage/process-bundle#111), in the documentation and the bug report template.
+* [#98](https://github.com/cleverage/flysystem-process-bundle/issues/98) `CleverAgeFlysystemProcessBundle` extends `AbstractBundle`: the configuration tree (`configure()`, empty) and the loading of the services (`loadExtension()`) move from the internal `Configuration` and `CleverAgeFlysystemProcessExtension` classes, removed, to the bundle, and the service definitions are written in PHP (`config/services/*.php`, analysed by PHPStan, Rector and PHP-CS-Fixer) instead of YAML (cleverage/process-bundle#277). Same configuration root (`cleverage_flysystem_process`), same service ids and definitions. Update tests.
+
 v3.5
 ------
 

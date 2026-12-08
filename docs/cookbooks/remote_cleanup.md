@@ -5,7 +5,7 @@ This recipe describes how to purge files from a remote storage, e.g. the archive
 cookbook, while logging each deleted file.
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.remote_cleanup:
             description: 'Purge the archived CSV files of a given year'
@@ -54,7 +54,7 @@ When you do not need to act on each file (log, filter on other attributes, etc.)
 considers files):
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.remote_cleanup_pattern:
             tasks:
