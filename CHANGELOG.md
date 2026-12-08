@@ -1,6 +1,9 @@
 Latest
 ------
 
+v4.0
+------
+
 ### BC breaks
 * [#79](https://github.com/cleverage/flysystem-process-bundle/issues/79) Remove the code deprecated in 3.x: the tasks are private services and their `cleverage_flysystem_process.task.*` aliases are removed, a key under `cleverage_flysystem_process` is rejected, and `FileFetchTask`, `ListContentTask`, `RemoveFileTask` and `CleverAgeFlysystemProcessBundle` are `final` (see `UPGRADE.md`). `FileFetchTask` (`flysystem_file_fetch`) no longer checks its storages when executed after a failed initialization (process-bundle 6 fails the process before executing any task), and `doFileCopy()` returns a `string`. Update documentation and tests.
 * [#96](https://github.com/cleverage/flysystem-process-bundle/issues/96) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x, `cleverage/process-bundle` 6 and `league/flysystem-bundle` 3.5 or later are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
